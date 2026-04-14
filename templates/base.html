@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Local AI Knowledge Base{% endblock %}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['"Space Mono"', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#edfcf4',
+                            100: '#d3f8e4',
+                            200: '#aaf0cc',
+                            300: '#72e3ae',
+                            400: '#38ce8b',
+                            500: '#13b371',
+                            600: '#0a9260',
+                            700: '#09744f',
+                            800: '#0a5c40',
+                            900: '#094c36',
+                            950: '#042b1f',
+                        },
+                        surface: {
+                            50: '#f6f7f9',
+                            100: '#eceef2',
+                            200: '#d5d9e2',
+                            300: '#b1b9c9',
+                            400: '#8793a8',
+                            500: '#68768f',
+                            600: '#536076',
+                            700: '#444f61',
+                            800: '#3b4352',
+                            900: '#343b48',
+                            950: '#0e1117',
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+</head>
+
+<body class="h-full bg-surface-950 text-surface-100 font-sans antialiased">
+
+    <!-- ── Top Navigation ──────────────────────────────────────────── -->
+    <nav class="fixed top-0 inset-x-0 z-50 border-b border-surface-800/60 backdrop-blur-md bg-surface-950/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
+
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2.5 group">
+                <span
+                    class="w-7 h-7 rounded-md bg-brand-500 flex items-center justify-center text-surface-950 font-mono font-bold text-sm group-hover:bg-brand-400 transition-colors">⬡</span>
+                <span class="font-mono font-bold text-sm tracking-tight text-surface-50">AI Knowledhe Base</span>
+               
+            </a>
+
+            <!-- Nav links -->
+            <div class="flex items-center gap-1">
+                <a href="/" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+                    </svg>
+                    Index
+                </a>
+                <a href="/chat" class="nav-link {% if request.endpoint == 'chat' %}active{% endif %}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-5l-3 3v-3z" />
+                    </svg>
+                    Brain
+                </a>
+            </div>
+
+            <!-- Status pill -->
+            <div id="nav-status" class="flex items-center gap-1.5 text-xs text-surface-500 font-mono">
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse"></span>
+                <span id="nav-index-count">0 vectors</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── Main Content ────────────────────────────────────────────── -->
+    <main class="pt-14 min-h-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- shared JS -->
+    <script>
+        // Fetch index stats for nav pill
+        async function refreshNavStats() {
+            try {
+                const r = await fetch('/api/index/stats');
+                const d = await r.json();
+                document.getElementById('nav-index-count').textContent = `${d.count ?? 0} vectors`;
+            } catch { }
+        }
+        refreshNavStats();
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,23 @@
+#Web Framework 
+flask
+flask-cors
+#Vector Database 
+chromadb
+#Embedding Model 
+sentence-transformers
+torch   # CPU-only — replace with torch[cuda] if you have a GPU
+#NLP / Text Cleaning 
+nltk
+#PDF Support 
+pymupdf      # provides the `fitz` module
+#HTTP Client (Ollama calls)
+requests
+#Utilities 
+werkzeug
+sqlalchemy
+python-dotenv
+openai-whisper
+ollama
+python-docx
+numpy
+torchaudio

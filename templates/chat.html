@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% block title %}Brain — LocalBrain{% endblock %}
+
+{% block content %}
+<div class="flex h-[calc(100vh-3.5rem)] overflow-hidden">
+
+    <!-- ── Left Sidebar: Model Manager ──────────────────────────── -->
+    <aside class="hidden lg:flex flex-col w-72 border-r border-surface-800 bg-surface-950/60">
+        <div class="p-4 border-b border-surface-800">
+            <h2 class="font-mono font-bold text-sm text-surface-50">Model Manager</h2>
+            <p class="text-xs text-surface-500 mt-0.5">Local Ollama models</p>
+        </div>
+
+        <!-- Active model selector -->
+        <div class="p-4 border-b border-surface-800">
+            <label class="block text-xs text-surface-500 mb-1.5 font-mono">ACTIVE MODEL</label>
+            <select id="model-select" class="input-field w-full text-sm font-mono">
+                <option value="">Loading…</option>
+            </select>
+        </div>
+
+        <!-- Pull new model -->
+        <div class="p-4 border-b border-surface-800">
+            <label class="block text-xs text-surface-500 mb-1.5 font-mono">PULL MODEL</label>
+            <div class="flex gap-2">
+                <input id="pull-model-input" type="text" placeholder="e.g. llama3, mistral"
+                    class="input-field flex-1 text-sm font-mono" />
+                <button id="btn-pull" class="btn-primary px-3 py-2 text-sm">Pull</button>
+            </div>
+            <div id="pull-progress" class="hidden mt-2">
+                <div class="h-1 rounded-full bg-surface-800 overflow-hidden">
+                    <div id="pull-bar" class="h-full bg-brand-400 rounded-full transition-all" style="width:0%"></div>
+                </div>
+                <p id="pull-status" class="text-xs text-surface-500 font-mono mt-1">Pulling…</p>
+            </div>
+        </div>
+
+        <!-- Model list -->
+        <div class="flex-1 overflow-auto p-3 space-y-1">
+            <p class="text-xs text-surface-600 font-mono px-1 mb-2">INSTALLED</p>
+            <div id="model-list" class="space-y-1 text-sm">
+                <p class="text-surface-600 text-xs px-1 font-mono">No models found.</p>
+            </div>
+        </div>
+
+        <!-- Index stats -->
+        <div class="p-4 border-t border-surface-800 space-y-1">
+            <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-surface-500">Vectors indexed</span>
+                <span id="sidebar-vector-count" class="text-brand-400">—</span>
+            </div>
+            <a href="/" class="block text-center btn-ghost text-xs mt-2">← Go to Indexer</a>
+        </div>
+    </aside>
+
+    <!-- ── Chat Area ──────────────────────────────────────────────── -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Chat header -->
+        <div
+            class="flex items-center justify-between px-6 py-3 border-b border-surface-800 bg-surface-950/60 backdrop-blur">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/30 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-surface-50">LocalBrain</p>
+                    <p id="chat-model-label" class="text-xs text-surface-500 font-mono">No model selected</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-clear-chat" class="btn-ghost text-xs">Clear Chat</button>
+                <!-- Mobile model toggle -->
+                <select id="model-select-mobile" class="lg:hidden input-field text-xs font-mono py-1.5">
+                    <option value="">Select model…</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5">
+            <!-- Welcome -->
+            <div class="flex gap-3 items-start max-w-3xl mx-auto">
+                <div
+                    class="w-7 h-7 shrink-0 rounded-full bg-brand-500/20 border border-brand-500/30 flex items-center justify-center mt-0.5">
+                    <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                </div>
+                <div class="bubble-ai">
+                    <p class="text-sm leading-relaxed">Hello! I'm your local AI assistant. Index some documents, then
+                        ask me anything.</p>
+                
+                </div>
+            </div>
+        </div>
+
+        <!-- Input bar -->
+        <div class="px-4 sm:px-6 py-4 border-t border-surface-800 bg-surface-950/60">
+            <!-- Source chips (shown when sources found) -->
+            <div id="source-chips" class="hidden flex flex-wrap gap-1.5 mb-3"></div>
+
+            <div class="max-w-3xl mx-auto">
+                <div
+                    class="flex items-end gap-2 bg-surface-900 border border-surface-700 rounded-xl p-2 focus-within:border-brand-600 transition-colors">
+                    <!-- Mic button -->
+                    <button id="btn-mic" title="Voice input"
+                        class="p-2 rounded-lg text-surface-500 hover:text-brand-400 hover:bg-surface-800 transition-colors shrink-0">
+                        <svg id="mic-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+                        </svg>
+                    </button>
+
+                    <!-- Textarea -->
+                    <textarea id="chat-input" placeholder="Ask about your documents…" rows="1"
+                        class="flex-1 bg-transparent resize-none outline-none text-sm text-surface-100 placeholder-surface-600 max-h-40 py-1.5 leading-relaxed"></textarea>
+
+                    <!-- Send button -->
+                    <button id="btn-send"
+                        class="shrink-0 p-2 rounded-lg bg-brand-500 hover:bg-brand-400 text-surface-950 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-7 7 7-7 7 7" />
+                        </svg>
+                    </button>
+                </div>
+                <p class="text-xs text-surface-600 mt-2 text-center font-mono">
+                    Running locally
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/recorder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+<script>
+    // ── Chat State ────────────────────────────────────────────────
+    let chatHistory = [];
+    let isStreaming = false;
+
+    // ── Model loading ─────────────────────────────────────────────
+    async function loadModels() {
+        const r = await fetch('/api/models/list');
+        const d = await r.json();
+        const models = d.models || [];
+
+        const sel = document.getElementById('model-select');
+        const selM = document.getElementById('model-select-mobile');
+        const list = document.getElementById('model-list');
+
+        if (models.length === 0 || models[0].error) {
+            sel.innerHTML = '<option value="">No models — pull one</option>';
+            selM.innerHTML = '<option value="">No models</option>';
+            list.innerHTML = '<p class="text-surface-600 text-xs px-1 font-mono">Ollama not running or no models.</p>';
+            return;
+        }
+
+        const opts = models.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+        sel.innerHTML = opts;
+        selM.innerHTML = opts;
+        updateModelLabel();
+
+        list.innerHTML = models.map(m => `
+    <div class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-surface-800 group">
+      <div>
+        <p class="font-mono text-xs text-surface-200">${m.name}</p>
+        <p class="text-xs text-surface-600">${m.size_gb} GB</p>
+      </div>
+      <button onclick="deleteModel('${m.name}')"
+              class="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-400 transition-opacity">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16"/></svg>
+      </button>
+    </div>`).join('');
+    }
+
+    function updateModelLabel() {
+        const sel = document.getElementById('model-select');
+        const lbl = document.getElementById('chat-model-label');
+        lbl.textContent = sel.value ? `Model: ${sel.value}` : 'No model selected';
+    }
+
+    document.getElementById('model-select').addEventListener('change', updateModelLabel);
+    document.getElementById('model-select-mobile').addEventListener('change', e => {
+        document.getElementById('model-select').value = e.target.value;
+        updateModelLabel();
+    });
+
+    // ── Pull model ─────────────────────────────────────────────────
+    document.getElementById('btn-pull').addEventListener('click', async () => {
+        const name = document.getElementById('pull-model-input').value.trim();
+        if (!name) return;
+
+        const prog = document.getElementById('pull-progress');
+        const bar = document.getElementById('pull-bar');
+        const stat = document.getElementById('pull-status');
+        prog.classList.remove('hidden');
+
+        const es = new EventSource(`/api/models/pull/${encodeURIComponent(name)}`);
+        es.onmessage = e => {
+            const d = JSON.parse(e.data);
+            stat.textContent = d.status;
+            if (d.total > 0) bar.style.width = `${Math.round(d.completed / d.total * 100)}%`;
+            if (d.status === 'done' || d.status === 'error') {
+                es.close();
+                setTimeout(() => { prog.classList.add('hidden'); bar.style.width = '0%'; }, 2000);
+                loadModels();
+            }
+        };
+    });
+
+    // ── Delete model ───────────────────────────────────────────────
+    async function deleteModel(name) {
+        if (!confirm(`Delete model "${name}"?`)) return;
+        await fetch('/api/models/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+        });
+        loadModels();
+    }
+
+    // ── Sidebar vector count ───────────────────────────────────────
+    async function refreshSidebarStats() {
+        try {
+            const r = await fetch('/api/index/stats');
+            const d = await r.json();
+            document.getElementById('sidebar-vector-count').textContent = d.count ?? 0;
+        } catch { }
+    }
+
+    // ── Chat functions ─────────────────────────────────────────────
+    function appendMessage(role, text, id) {
+        const msgs = document.getElementById('chat-messages');
+        const isAI = role === 'assistant';
+        const div = document.createElement('div');
+        div.className = 'flex gap-3 items-start max-w-3xl mx-auto';
+        div.id = id || '';
+
+        const avatar = isAI
+            ? `<div class="w-7 h-7 shrink-0 rounded-full bg-brand-500/20 border border-brand-500/30 flex items-center justify-center mt-0.5">
+         <svg class="w-3.5 h-3.5 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+       </div>`
+            : `<div class="w-7 h-7 shrink-0 rounded-full bg-surface-700 border border-surface-600 flex items-center justify-center mt-0.5">
+         <svg class="w-3.5 h-3.5 text-surface-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+       </div>`;
+
+        div.innerHTML = `${avatar}
+    <div class="${isAI ? 'bubble-ai' : 'bubble-user'}" data-content>
+      <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</p>
+    </div>`;
+
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+        return div;
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function sendMessage() {
+        if (isStreaming) return;
+        const input = document.getElementById('chat-input');
+        const query = input.value.trim();
+        const model = document.getElementById('model-select').value;
+
+        if (!query) return;
+        if (!model) { alert('Please select a model first.'); return; }
+
+        input.value = '';
+        input.style.height = 'auto';
+        isStreaming = true;
+
+        // User bubble
+        appendMessage('user', query);
+        chatHistory.push({ role: 'user', content: query });
+
+        // Thinking bubble
+        const thinkId = 'msg-' + Date.now();
+        const thinkEl = appendMessage('assistant', '…', thinkId);
+        const contentEl = thinkEl.querySelector('[data-content] p');
+
+        // Source chips area
+        const chips = document.getElementById('source-chips');
+        chips.innerHTML = '';
+        chips.classList.add('hidden');
+
+        let fullText = '';
+
+        try {
+            const resp = await fetch('/api/chat/stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query, model,
+                    history: chatHistory.slice(-8),   // keep last 4 turns
+                    top_k: 5,
+                }),
+            });
+
+            const reader = resp.body.getReader();
+            const dec = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += dec.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (!line.startsWith('data: ')) continue;
+                    const payload = JSON.parse(line.slice(6));
+
+                    if (payload.sources) {
+                        if (payload.sources.length > 0) {
+                            chips.classList.remove('hidden');
+                            chips.innerHTML = payload.sources.map(s =>
+                                `<span class="chip-source" title="${s.score}">${s.file_name}</span>`
+                            ).join('');
+                        }
+                    } else if (payload.token !== undefined) {
+                        fullText += payload.token;
+                        contentEl.textContent = fullText;
+                        document.getElementById('chat-messages').scrollTop = 9999;
+                    }
+                }
+            }
+
+            chatHistory.push({ role: 'assistant', content: fullText });
+
+        } catch (e) {
+            contentEl.textContent = `Error: ${e.message}`;
+        } finally {
+            isStreaming = false;
+        }
+    }
+
+    // Send on Enter (shift+enter = newline)
+    document.getElementById('chat-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+    // Auto-grow textarea
+    document.getElementById('chat-input').addEventListener('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+    });
+
+    document.getElementById('btn-send').addEventListener('click', sendMessage);
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+        chatHistory = [];
+        document.getElementById('chat-messages').innerHTML = '';
+        document.getElementById('source-chips').classList.add('hidden');
+    });
+
+    // ── Voice input ────────────────────────────────────────────────
+    document.getElementById('btn-mic').addEventListener('click', () => {
+        if (window._recorder && window._recorder.state === 'recording') {
+            stopVoiceRecording();
+        } else {
+            startVoiceRecording();
+        }
+    });
+
+    // ── Init ───────────────────────────────────────────────────────
+    loadModels();
+    refreshSidebarStats();
+    refreshNavStats();
+</script>
+{% endblock %}

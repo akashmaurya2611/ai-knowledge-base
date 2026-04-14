@@ -1,0 +1,506 @@
+{% extends "base.html" %}
+{% block title %}Index Files — LocalBrain{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+  <!-- ── Header ── -->
+  <div class="flex items-start justify-between">
+    <div>
+      <h1 class="font-mono font-bold text-2xl text-surface-50 tracking-tight">File Index</h1>
+      <p class="text-surface-500 text-sm mt-1">Scan your local documents, select files, and load them into the brain.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-clear-index" class="btn-ghost text-red-400 hover:text-red-300 hover:border-red-700">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16"/>
+        </svg>
+        Clear Index
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Scanner Panel ── -->
+  <div class="card">
+    <div class="card-header">
+      <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 3v4M8 3v4"/>
+      </svg>
+      <span class="font-mono font-bold text-sm">Directory Scanner</span>
+    </div>
+    <div class="p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+      <div class="flex-1">
+        <label class="block text-xs text-surface-500 mb-1.5 font-mono">SCAN PATH</label>
+        <input id="scan-path" type="text"
+               value="C:/Users/Akash/Documents/College"
+               class="input-field w-full font-mono text-sm"
+               placeholder="C:/Users/you/Documents/..." />
+      </div>
+      <button id="btn-scan" class="btn-primary shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+        </svg>
+        Scan Directory
+      </button>
+    </div>
+    <div id="scan-result" class="hidden px-4 pb-4">
+      <div class="rounded-md bg-surface-900 border border-surface-800 px-4 py-2.5 text-xs font-mono text-brand-400"></div>
+    </div>
+  </div>
+
+  <!-- ── Search + File List ── -->
+  <div class="card">
+    <div class="card-header justify-between">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+        </svg>
+        <span class="font-mono font-bold text-sm">File Browser</span>
+      </div>
+      <span id="file-count" class="text-xs text-surface-500 font-mono">0 files</span>
+    </div>
+
+    <!-- Search bar -->
+    <div class="px-4 pt-3 pb-2 border-b border-surface-800 flex gap-2">
+      <div class="relative flex-1">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500"
+             fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+        </svg>
+        <input id="file-search" type="text" placeholder="Search filenames..."
+               class="input-field w-full pl-9 text-sm" />
+      </div>
+      <button id="btn-select-all"   class="btn-ghost text-xs">Select All</button>
+      <button id="btn-deselect-all" class="btn-ghost text-xs">Deselect</button>
+    </div>
+
+    <!-- File table -->
+    <div class="overflow-auto max-h-[420px]">
+      <table class="w-full text-sm">
+        <thead class="sticky top-0 bg-surface-900 border-b border-surface-800">
+          <tr class="text-xs text-surface-500 font-mono">
+            <th class="w-10 px-4 py-2.5"></th>
+            <th class="text-left px-3 py-2.5">NAME</th>
+            <th class="text-left px-3 py-2.5 hidden sm:table-cell">EXT</th>
+            <th class="text-right px-3 py-2.5 hidden md:table-cell">SIZE</th>
+            <th class="text-center px-3 py-2.5">INDEXED</th>
+            <th class="text-center px-3 py-2.5 hidden lg:table-cell">SUMMARY</th>
+          </tr>
+        </thead>
+        <tbody id="file-table-body" class="divide-y divide-surface-800/50">
+          <tr>
+            <td colspan="6" class="px-4 py-10 text-center text-surface-600 text-sm font-mono">
+              Run a scan to load files.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer actions -->
+    <div class="px-4 py-3 border-t border-surface-800 flex items-center justify-between bg-surface-900/40">
+      <span id="selected-count" class="text-xs text-surface-500 font-mono">0 selected</span>
+      <div class="flex items-center gap-2">
+
+        <!-- Summarize Selected -->
+        <button id="btn-summarize" onclick="summarizeSelected()" class="btn-ghost text-xs" disabled>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
+          </svg>
+          Summarize
+        </button>
+
+        <!-- Load to Brain -->
+        <button id="btn-load-brain" class="btn-primary" disabled>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+          </svg>
+          Load to Brain
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SUMMARY MODAL
+════════════════════════════════════════════════════════ -->
+<div id="summary-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+
+  <!-- Backdrop -->
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"
+       onclick="closeSummaryModal()"></div>
+
+  <!-- Modal card -->
+  <div class="relative w-full max-w-lg card p-6 shadow-2xl shadow-black/60 border-surface-700">
+
+    <!-- Header -->
+    <div class="flex items-start justify-between mb-4">
+      <div>
+        <h3 class="font-mono font-bold text-surface-50 text-base">Document Summary</h3>
+        <p id="summary-modal-filename"
+           class="text-xs text-surface-500 mt-0.5 font-mono truncate max-w-xs"></p>
+      </div>
+      <button onclick="closeSummaryModal()"
+              class="text-surface-500 hover:text-surface-300 ml-4 shrink-0 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Summary content box -->
+    <div id="summary-modal-content"
+         class="text-sm text-surface-300 leading-relaxed bg-surface-900 rounded-lg p-4
+                border border-surface-800 min-h-[140px] max-h-72 overflow-y-auto
+                font-mono whitespace-pre-wrap">
+      Loading…
+    </div>
+
+    <!-- Footer: model selector + regenerate -->
+    <div class="flex items-center justify-between mt-4 pt-4 border-t border-surface-800">
+      <div class="flex items-center gap-2">
+        <label class="text-xs text-surface-500 font-mono">Model:</label>
+        <select id="summary-model-select" class="input-field text-xs font-mono py-1.5 px-2">
+          <option value="gemma3:1b">gemma3:1b</option>
+          <option value="llama3.2:1b">llama3.2:1b</option>
+          <option value="llama3">llama3</option>
+          <option value="mistral">mistral</option>
+        </select>
+      </div>
+      <button id="btn-regenerate" onclick="regenerateSummary()" class="btn-primary text-xs px-3 py-2">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+        </svg>
+        Regenerate
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Progress Toast ── -->
+<div id="progress-toast"
+     class="hidden fixed bottom-6 right-6 z-50 w-80 card p-4 shadow-2xl shadow-black/60 border-brand-700">
+  <div class="flex items-center gap-3 mb-2">
+    <div class="w-4 h-4 border-2 border-brand-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+    <span id="toast-msg" class="text-sm font-mono text-brand-300">Processing…</span>
+  </div>
+  <div class="h-1 rounded-full bg-surface-800 overflow-hidden">
+    <div id="toast-bar" class="h-full bg-brand-400 rounded-full transition-all duration-300"
+         style="width:0%"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+<script>
+
+// ═══════════════════════════════════════════════════════
+//  FILE BROWSER  (overrides ui.js loadFiles to add Summary col)
+// ═══════════════════════════════════════════════════════
+
+function escapeAttr(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function loadFiles(query = '') {
+  const tbody   = document.getElementById('file-table-body');
+  const countEl = document.getElementById('file-count');
+  if (!tbody) return;
+
+  tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center">
+    <span class="spinner"></span></td></tr>`;
+
+  try {
+    const r     = await fetch(`/api/scanner/search?q=${encodeURIComponent(query)}&limit=200`);
+    const d     = await r.json();
+    const files = d.results || [];
+
+    countEl.textContent = `${files.length} file${files.length !== 1 ? 's' : ''}`;
+
+    if (files.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"
+        class="px-4 py-10 text-center text-surface-600 text-sm font-mono">
+        ${query ? 'No files match your search.' : 'No files scanned yet. Run a scan above.'}
+        </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = files.map(f => `
+      <tr class="file-row ${f.is_indexed ? 'indexed-row' : ''}" data-id="${f.id}">
+
+        <td class="px-4 py-2.5 text-center">
+          <input type="checkbox" class="file-checkbox" data-id="${f.id}"
+                 onchange="updateSelectedCount()" />
+        </td>
+
+        <td class="px-3 py-2.5">
+          <span class="file-name text-sm font-medium text-surface-100 truncate max-w-xs block"
+                title="${escapeAttr(f.path)}">${escapeAttr(f.name)}</span>
+          <span class="text-xs text-surface-600 truncate block max-w-xs font-mono"
+                title="${escapeAttr(f.path)}">${escapeAttr(f.path)}</span>
+        </td>
+
+        <td class="px-3 py-2.5 hidden sm:table-cell">${extBadge(f.extension)}</td>
+
+        <td class="px-3 py-2.5 text-right text-xs text-surface-500 font-mono hidden md:table-cell">
+          ${sizeLabel(f.size_kb)}
+        </td>
+
+        <td class="px-3 py-2.5 text-center">
+          ${f.is_indexed
+            ? '<span class="text-brand-400 text-xs font-mono">✓ Yes</span>'
+            : '<span class="text-surface-600 text-xs font-mono">—</span>'}
+        </td>
+
+        <td class="px-3 py-2.5 text-center hidden lg:table-cell">
+          <button
+            onclick="summarizeFile(${f.id}, '${escapeAttr(f.name)}')"
+            title="${f.summary ? escapeAttr(f.summary.substring(0, 80)) + '…' : 'Generate AI summary'}"
+            class="text-xs font-mono px-2 py-1 rounded border transition-colors
+                   ${f.summary
+                     ? 'border-brand-700 text-brand-400 hover:bg-brand-500/10'
+                     : 'border-surface-700 text-surface-500 hover:text-brand-400 hover:border-brand-700'}">
+            ${f.summary ? '✓ View' : '+ Summary'}
+          </button>
+        </td>
+
+      </tr>`).join('');
+
+    updateSelectedCount();
+
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6"
+      class="px-4 py-8 text-center text-red-400 text-sm font-mono">
+      Error: ${e.message}</td></tr>`;
+  }
+}
+
+// ── updateSelectedCount (enables both action buttons) ─
+function updateSelectedCount() {
+  const checked = document.querySelectorAll('.file-checkbox:checked').length;
+  const el      = document.getElementById('selected-count');
+  const btnLoad = document.getElementById('btn-load-brain');
+  const btnSum  = document.getElementById('btn-summarize');
+  if (el)      el.textContent   = `${checked} selected`;
+  if (btnLoad) btnLoad.disabled = checked === 0;
+  if (btnSum)  btnSum.disabled  = checked === 0;
+}
+
+// ── Debounced search ───────────────────────────────────
+let _searchTimer;
+document.getElementById('file-search').addEventListener('input', e => {
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(() => loadFiles(e.target.value.trim()), 300);
+});
+
+// ── Scan ───────────────────────────────────────────────
+document.getElementById('btn-scan').addEventListener('click', async () => {
+  const path = document.getElementById('scan-path').value.trim();
+  const btn  = document.getElementById('btn-scan');
+  btn.disabled = true;
+  btn.innerHTML = spinnerHtml('Scanning…');
+  try {
+    const r = await fetch('/api/scanner/scan', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ path }),
+    });
+    const d  = await r.json();
+    const el = document.getElementById('scan-result');
+    el.classList.remove('hidden');
+    el.querySelector('div').textContent = d.error
+      ? `Error: ${d.error}`
+      : `✓ Added: ${d.stats.added}  Updated: ${d.stats.updated}  Skipped: ${d.stats.skipped}  Errors: ${d.stats.errors.length}`;
+    loadFiles('');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+      viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round"
+      d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003
+      8.003 0 0 1-15.357-2m15.357 2H15"/></svg>Scan Directory`;
+  }
+});
+
+// ── Select / Deselect all ─────────────────────────────
+document.getElementById('btn-select-all').addEventListener('click', () => {
+  document.querySelectorAll('.file-checkbox').forEach(cb => cb.checked = true);
+  updateSelectedCount();
+});
+document.getElementById('btn-deselect-all').addEventListener('click', () => {
+  document.querySelectorAll('.file-checkbox').forEach(cb => cb.checked = false);
+  updateSelectedCount();
+});
+
+// ── Load to Brain ─────────────────────────────────────
+document.getElementById('btn-load-brain').addEventListener('click', loadToBrain);
+
+// ── Clear Index ───────────────────────────────────────
+document.getElementById('btn-clear-index').addEventListener('click', async () => {
+  if (!confirm('Clear all indexed vectors? This frees SSD space but requires re-indexing.')) return;
+  const r = await fetch('/api/index/clear', { method: 'POST' });
+  const d = await r.json();
+  alert(d.message || 'Index cleared.');
+  refreshNavStats();
+  loadFiles('');
+});
+
+
+// ═══════════════════════════════════════════════════════
+//  AUTO-SUMMARIZATION
+// ═══════════════════════════════════════════════════════
+
+let _currentSummaryFileId = null;
+
+// Open modal — load cached summary if available, else generate
+async function summarizeFile(fileId, fileName) {
+  _currentSummaryFileId = fileId;
+
+  document.getElementById('summary-modal').classList.remove('hidden');
+  document.getElementById('summary-modal-filename').textContent = fileName;
+  document.getElementById('summary-modal-content').textContent  = 'Checking for existing summary…';
+
+  try {
+    const r = await fetch(`/api/files/${fileId}/summary`);
+    const d = await r.json();
+    if (d.summary && d.summary !== 'No summary yet.') {
+      document.getElementById('summary-modal-content').textContent = d.summary;
+      return;
+    }
+  } catch {}
+
+  // Nothing cached — generate now
+  await generateSummary(fileId);
+}
+
+// Call the backend to generate + save a summary
+async function generateSummary(fileId) {
+  const model   = document.getElementById('summary-model-select').value;
+  const content = document.getElementById('summary-modal-content');
+  const btnReg  = document.getElementById('btn-regenerate');
+
+  content.textContent =
+    `⏳ Generating summary using ${model}…\n\nThis may take 15–45 seconds on CPU. Please wait.`;
+  btnReg.disabled = true;
+  btnReg.innerHTML = spinnerHtml('Working…');
+
+  try {
+    const r = await fetch(`/api/files/${fileId}/summarize`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ model }),
+    });
+    const d = await r.json();
+
+    if (d.status === 'ok') {
+      content.textContent = d.summary;
+      loadFiles(document.getElementById('file-search').value || '');
+    } else {
+      content.textContent = '❌ Error: ' + (d.error || 'Unknown error');
+    }
+  } catch (e) {
+    content.textContent = '❌ Network error: ' + e.message;
+  } finally {
+    btnReg.disabled = false;
+    btnReg.innerHTML = `
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"
+           viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581
+                 m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+      </svg>Regenerate`;
+  }
+}
+
+// Regenerate button inside modal
+async function regenerateSummary() {
+  if (_currentSummaryFileId) {
+    await generateSummary(_currentSummaryFileId);
+  }
+}
+
+// Close modal
+function closeSummaryModal() {
+  document.getElementById('summary-modal').classList.add('hidden');
+  _currentSummaryFileId = null;
+}
+
+// Escape key closes modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSummaryModal();
+});
+
+// Batch summarize all selected files
+async function summarizeSelected() {
+  const checked = [...document.querySelectorAll('.file-checkbox:checked')];
+  const ids     = checked.map(cb => parseInt(cb.dataset.id));
+  if (ids.length === 0) return;
+
+  const model    = document.getElementById('summary-model-select')?.value || 'gemma3:1b';
+  const toast    = document.getElementById('progress-toast');
+  const toastMsg = document.getElementById('toast-msg');
+  const toastBar = document.getElementById('toast-bar');
+  const btnSum   = document.getElementById('btn-summarize');
+
+  toast.classList.remove('hidden');
+  toastBar.style.width   = '5%';
+  toastMsg.textContent   = `Summarizing ${ids.length} file(s) — may take a few minutes…`;
+  btnSum.disabled        = true;
+
+  try {
+    const r = await fetch('/api/files/summarize-batch', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ file_ids: ids, model }),
+    });
+    const d  = await r.json();
+    const ok  = d.results?.success?.length ?? 0;
+    const err = d.results?.errors?.length  ?? 0;
+
+    toastBar.style.width = '100%';
+    toastMsg.textContent =
+      `✓ Summarized ${ok} file(s)${err > 0 ? `  ⚠ ${err} failed` : ''}`;
+
+    setTimeout(() => {
+      toast.classList.add('hidden');
+      toastBar.style.width = '0%';
+    }, 3500);
+
+    loadFiles(document.getElementById('file-search').value || '');
+    refreshNavStats();
+
+  } catch (e) {
+    toastMsg.textContent = '❌ Error: ' + e.message;
+    setTimeout(() => {
+      toast.classList.add('hidden');
+      toastBar.style.width = '0%';
+    }, 4000);
+  } finally {
+    btnSum.disabled = false;
+    updateSelectedCount();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+loadFiles('');
+refreshNavStats();
+
+</script>
+{% endblock %}

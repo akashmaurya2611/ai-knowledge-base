@@ -1,0 +1,84 @@
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# SQLite Database
+instance/
+*.db
+*.sqlite3
+
+# ChromaDB Vector Store
+chroma_db/
+
+# Uploaded Audio Files
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Environment Variables
+.env
+.env.local
+.env.production
+
+# Whisper Model Cache
+~/.cache/whisper/
+
+# HuggingFace Model Cache
+~/.cache/huggingface/
+
+# Sentence Transformers Cache
+~/.cache/torch/
+
+# PyInstaller Build Output
+dist/
+build/
+*.spec
+
+# Logs
+*.log
+logs/
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE Files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Distribution / Packaging
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/
